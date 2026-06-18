@@ -1,0 +1,122 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<h2><i class="bi bi-list-ul"></i> Processos de Desembaraço</h2>
+<div class="d-flex gap-2 mb-3">
+    <a href="{{ url_for('novo_processo') }}" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Novo Processo</a>
+    <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#filtros">
+        <i class="bi bi-funnel"></i> Filtros
+    </button>
+    {% if filtro_modalidade or filtro_status or filtro_exportador or filtro_data_ini or filtro_data_fim %}
+    <a href="{{ url_for('index') }}" class="btn btn-outline-danger btn-sm align-self-center"><i class="bi bi-x-circle"></i> Limpar filtros</a>
+    {% endif %}
+</div>
+
+<div class="collapse {% if filtro_modalidade or filtro_status or filtro_exportador or filtro_data_ini or filtro_data_fim %}show{% endif %} mb-3" id="filtros">
+    <div class="card card-body">
+        <form method="GET" action="{{ url_for('index') }}" class="row g-2">
+            <div class="col-md-2">
+                <label class="form-label small">Modalidade</label>
+                <select name="modalidade" class="form-select form-select-sm">
+                    <option value="">Todas</option>
+                    {% for key, val in modalidades.items() %}
+                    <option value="{{ key }}" {% if filtro_modalidade == key %}selected{% endif %}>{{ val }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">Todos</option>
+                    <option value="em_andamento" {% if filtro_status == 'em_andamento' %}selected{% endif %}>Em Andamento</option>
+                    <option value="concluido" {% if filtro_status == 'concluido' %}selected{% endif %}>Concluído</option>
+                    <option value="arquivado" {% if filtro_status == 'arquivado' %}selected{% endif %}>Arquivado</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Exportador</label>
+                <input type="text" name="exportador" class="form-control form-control-sm" placeholder="Nome do exportador" value="{{ filtro_exportador }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Data abertura (de)</label>
+                <input type="date" name="data_ini" class="form-control form-control-sm" value="{{ filtro_data_ini }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Data abertura (até)</label>
+                <input type="date" name="data_fim" class="form-control form-control-sm" value="{{ filtro_data_fim }}">
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search"></i></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<table class="table table-striped table-hover">
+    <thead>
+        <tr>
+            <th>Nº Processo</th>
+            <th>Modalidade</th>
+            <th>Exportador</th>
+            <th>Data Abertura</th>
+            <th>Valor Total</th>
+            <th>Status</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in processos %}
+        <tr>
+            <td><strong>{{ p.numero }}</strong></td>
+            <td>{{ p.modalidade }} - {{ config.MODALIDADES.get(p.modalidade, p.modalidade) }}</td>
+            <td>{{ p.exportador_ref.nome if p.exportador_ref else '—' }}</td>
+            <td>{{ p.data_abertura.strftime('%d/%m/%Y') }}</td>
+            <td>{{ "%.2f"|format(p.valor_total or 0) }} {{ p.moeda or '' }}</td>
+            <td>
+                {% if p.status == 'em_andamento' %}
+                    <span class="badge bg-primary">Em Andamento</span>
+                {% elif p.status == 'concluido' %}
+                    <span class="badge bg-success">Concluído</span>
+                {% else %}
+                    <span class="badge bg-secondary">Arquivado</span>
+                {% endif %}
+            </td>
+            <td class="table-actions">
+                <a href="{{ url_for('ver_processo', processo_id=p.id) }}" class="btn btn-sm btn-info" title="Ver"><i class="bi bi-eye"></i></a>
+                <a href="{{ url_for('editar_processo', processo_id=p.id) }}" class="btn btn-sm btn-warning" title="Editar"><i class="bi bi-pencil"></i></a>
+                <a href="{{ url_for('gerar_capa', processo_id=p.id) }}" class="btn btn-sm btn-success" target="_blank" title="Capa PDF"><i class="bi bi-file-pdf"></i></a>
+                {% if current_user.perfil == 'admin' %}
+                <form action="{{ url_for('deletar_processo', processo_id=p.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Deseja excluir este processo?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-danger" title="Excluir"><i class="bi bi-trash"></i></button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center">Nenhum processo cadastrado.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% if pagination.pages > 1 %}
+<nav class="mt-3">
+    <ul class="pagination justify-content-center">
+        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('index', page=pagination.prev_num) }}">Anterior</a>
+        </li>
+        {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if p %}
+                <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                    <a class="page-link" href="{{ url_for('index', page=p) }}">{{ p }}</a>
+                </li>
+            {% else %}
+                <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('index', page=pagination.next_num) }}">Próxima</a>
+        </li>
+    </ul>
+</nav>
+<p class="text-center text-muted small">{{ pagination.total }} processos — página {{ pagination.page }} de {{ pagination.pages }}</p>
+{% endif %}
+{% endblock %}

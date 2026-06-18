@@ -1,0 +1,114 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<h2><i class="bi bi-file-earmark-text"></i> Processo {{ processo.numero }}</h2>
+<div class="row">
+    <div class="col-md-6">
+        <p><strong>Modalidade:</strong> {{ processo.modalidade }} - {{ config.MODALIDADES.get(processo.modalidade, '') }}</p>
+        <p><strong>Exportador:</strong> {{ processo.exportador_ref.nome if processo.exportador_ref else '—' }}</p>
+        <p><strong>Data de Abertura:</strong> {{ processo.data_abertura.strftime('%d/%m/%Y %H:%M') }}</p>
+        <p><strong>ETA Carga:</strong> {{ processo.eta_carga.strftime('%d/%m/%Y') if processo.eta_carga else '—' }}</p>
+        <p><strong>Local Embarque:</strong> {{ processo.local_embarque or '—' }}</p>
+        <p><strong>Local Chegada:</strong> {{ processo.local_chegada or '—' }}</p>
+    </div>
+    <div class="col-md-6">
+        <p><strong>Moeda:</strong> {{ processo.moeda or '—' }}</p>
+        <p><strong>Valor Total:</strong> {{ "%.2f"|format(processo.valor_total or 0) }} {{ processo.moeda or '' }}</p>
+        <p><strong>Incoterm:</strong> {{ processo.incoterm or '—' }}</p>
+        <p><strong>Condição Pagamento:</strong> {{ processo.condicao_pagamento or '—' }}</p>
+        <p><strong>Vencimento:</strong> {{ processo.vencimento.strftime('%d/%m/%Y') if processo.vencimento else '—' }}</p>
+        <p>
+            <strong>Status:</strong>
+            {% if processo.status == 'em_andamento' %}
+                <span class="badge bg-primary">Em Andamento</span>
+            {% elif processo.status == 'concluido' %}
+                <span class="badge bg-success">Concluído</span>
+            {% else %}
+                <span class="badge bg-secondary">Arquivado</span>
+            {% endif %}
+        </p>
+        <form action="{{ url_for('atualizar_status', processo_id=processo.id) }}" method="POST" class="d-flex align-items-center gap-2 mt-1">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="status" class="form-select form-select-sm w-auto">
+                <option value="em_andamento" {% if processo.status == 'em_andamento' %}selected{% endif %}>Em Andamento</option>
+                <option value="concluido" {% if processo.status == 'concluido' %}selected{% endif %}>Concluído</option>
+                <option value="arquivado" {% if processo.status == 'arquivado' %}selected{% endif %}>Arquivado</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Alterar Status</button>
+        </form>
+    </div>
+</div>
+
+<hr>
+<h4><i class="bi bi-box"></i> Itens do Processo</h4>
+<table class="table table-bordered table-sm">
+    <thead>
+        <tr>
+            <th>IPC</th>
+            <th>NCM</th>
+            <th>Descrição</th>
+            <th>Qtd</th>
+            <th>Peso</th>
+            <th>Valor Unit.</th>
+            <th>Valor Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in processo.itens %}
+        <tr>
+            <td>{{ item.produto_ipc }}</td>
+            <td>{{ item.produto_ref.ncm if item.produto_ref else '—' }}</td>
+            <td>{{ item.produto_ref.descricao if item.produto_ref else '—' }}</td>
+            <td>{{ item.quantidade }}</td>
+            <td>{{ item.peso or '—' }}</td>
+            <td>{{ "%.2f"|format(item.valor_unitario) if item.valor_unitario else '—' }}</td>
+            <td><strong>{{ "%.2f"|format(item.valor_total) if item.valor_total else '—' }}</strong></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center">Nenhum item cadastrado.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<hr>
+<h4><i class="bi bi-files"></i> Documentos</h4>
+<a href="{{ url_for('novo_documento', processo_id=processo.id) }}" class="btn btn-primary btn-sm mb-2"><i class="bi bi-plus-circle"></i> Adicionar Documento</a>
+<table class="table table-bordered table-sm">
+    <thead>
+        <tr>
+            <th>Tipo</th>
+            <th>Número</th>
+            <th>Emissor</th>
+            <th>Data</th>
+            <th>Observação</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for doc in processo.documentos %}
+        <tr>
+            <td>{{ doc.tipo }}</td>
+            <td>{{ doc.numero }}</td>
+            <td>{{ doc.emissor or '' }}</td>
+            <td>{{ doc.data_doc.strftime('%d/%m/%Y') if doc.data_doc else '' }}</td>
+            <td>{{ doc.observacao or '' }}</td>
+            <td>
+                {% if current_user.perfil == 'admin' %}
+                <form action="{{ url_for('deletar_documento', documento_id=doc.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Remover documento?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center">Nenhum documento anexado.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div class="mt-3">
+    <a href="{{ url_for('index') }}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Voltar</a>
+    <a href="{{ url_for('gerar_capa', processo_id=processo.id) }}" class="btn btn-success" target="_blank"><i class="bi bi-file-pdf"></i> Gerar Capa PDF</a>
+    <a href="{{ url_for('editar_processo', processo_id=processo.id) }}" class="btn btn-warning"><i class="bi bi-pencil"></i> Editar</a>
+</div>
+{% endblock %}

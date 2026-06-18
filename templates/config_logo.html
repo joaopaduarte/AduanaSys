@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h2><i class="bi bi-image"></i> Configurar Logo</h2>
+<form method="POST" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="mb-3">
+        <label for="logo" class="form-label">Selecione uma imagem (PNG, JPG)</label>
+        <input type="file" class="form-control" id="logo" name="logo" accept="image/*">
+    </div>
+    <button type="submit" class="btn btn-primary">Enviar</button>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancelar</a>
+</form>
+<hr>
+<h5>Logo atual:</h5>
+{% if logo_exists %}
+    <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo" style="max-height: 100px;">
+{% else %}
+    <p class="text-muted">Nenhuma logo configurada.</p>
+{% endif %}
+{% endblock %}

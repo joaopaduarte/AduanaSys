@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if processo else 'Novo' }} Processo{% endblock %}
+{% block content %}
+<h2>
+    <i class="bi bi-file-earmark-text"></i>
+    {{ 'Editar Processo — ' ~ processo.numero if processo else 'Novo Processo' }}
+</h2>
+<form method="POST" id="form-processo" class="mt-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <label for="modalidade" class="form-label">Modalidade <span class="text-danger">*</span></label>
+            {% if processo %}
+                <input type="text" class="form-control" disabled
+                       value="{{ processo.modalidade }} — {{ config.MODALIDADES.get(processo.modalidade, '') }}">
+            {% else %}
+                <select class="form-select" id="modalidade" name="modalidade" required>
+                    <option value="">Selecione</option>
+                    {% for key, name in modalidades.items() %}
+                    <option value="{{ key }}">{{ name }}</option>
+                    {% endfor %}
+                </select>
+            {% endif %}
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="exportador_id" class="form-label">Exportador <span class="text-danger">*</span></label>
+            <select class="form-select" id="exportador_id" name="exportador_id" required>
+                <option value="">Selecione</option>
+                {% for e in exportadores %}
+                <option value="{{ e.id }}" {% if processo and e.id == processo.exportador_id %}selected{% endif %}>
+                    {{ e.nome }}
+                </option>
+                {% endfor %}
+            </select>
+            {% if not processo %}
+            <small><a href="{{ url_for('novo_exportador') }}">+ Cadastrar novo</a></small>
+            {% endif %}
+        </div>
+        <div class="col-md-4 mb-3">
+            <label for="eta_carga" class="form-label">ETA Carga</label>
+            <input type="date" class="form-control" id="eta_carga" name="eta_carga"
+                   value="{{ processo.eta_carga.strftime('%Y-%m-%d') if processo and processo.eta_carga else '' }}">
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="local_embarque" class="form-label">Local Embarque</label>
+            <input type="text" class="form-control" id="local_embarque" name="local_embarque"
+                   value="{{ processo.local_embarque if processo else '' }}">
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="local_chegada" class="form-label">Local Chegada</label>
+            <input type="text" class="form-control" id="local_chegada" name="local_chegada"
+                   value="{{ processo.local_chegada if processo else '' }}">
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-3 mb-3">
+            <label for="moeda" class="form-label">Moeda</label>
+            <select class="form-select" id="moeda" name="moeda">
+                <option value="">Selecione</option>
+                {% for m in moedas %}
+                <option value="{{ m }}" {% if processo and m == processo.moeda %}selected{% endif %}>{{ m }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 mb-3">
+            <label for="incoterm" class="form-label">Incoterm</label>
+            <select class="form-select" id="incoterm" name="incoterm">
+                <option value="">Selecione</option>
+                {% for inc in incoterms %}
+                <option value="{{ inc }}" {% if processo and inc == processo.incoterm %}selected{% endif %}>{{ inc }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 mb-3">
+            <label for="condicao_pagamento" class="form-label">Cond. Pagamento</label>
+            <select class="form-select" id="condicao_pagamento" name="condicao_pagamento">
+                <option value="">Selecione</option>
+                {% for cond in condicoes %}
+                <option value="{{ cond }}" {% if processo and cond == processo.condicao_pagamento %}selected{% endif %}>{{ cond }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 mb-3">
+            <label for="vencimento" class="form-label">Vencimento da Invoice</label>
+            <input type="date" class="form-control" id="vencimento" name="vencimento"
+                   value="{{ processo.vencimento.strftime('%Y-%m-%d') if processo and processo.vencimento else '' }}">
+        </div>
+    </div>
+
+    <hr>
+    <h5 class="mb-3"><i class="bi bi-box"></i> Itens do Processo</h5>
+    <div id="itens-container">
+        {% if processo and processo.itens %}
+            {% for item in processo.itens %}
+            <div class="item-row row g-2 mb-1">
+                <div class="col-md-3">
+                    <select class="form-select ipc-select" name="ipc[]">
+                        <option value="">Selecione</option>
+                        {% for p in produtos %}
+                        <option value="{{ p.ipc }}" {% if p.ipc == item.produto_ipc %}selected{% endif %}>
+                            {{ p.ipc }} — {{ p.descricao }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-1">
+                    <input type="number" step="any" class="form-control qtd" name="quantidade[]"
+                           placeholder="Qtd" value="{{ item.quantidade }}">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" step="any" class="form-control peso" name="peso[]"
+                           placeholder="Peso" value="{{ item.peso or '' }}">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" step="any" class="form-control valor-unit" name="valor_unitario[]"
+                           placeholder="Vlr unit." value="{{ item.valor_unitario or '' }}">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" step="any" class="form-control valor-total-item" name="valor_total[]"
+                           placeholder="Vlr total" readonly value="{{ item.valor_total or '' }}">
+                </div>
+                <div class="col-md-1">
+                    <button type="button" class="btn btn-outline-danger btn-sm remover-item w-100">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="item-row row g-2 mb-1">
+                <div class="col-md-3">
+                    <select class="form-select ipc-select" name="ipc[]">
+                        <option value="">Selecione</option>
+                        {% for p in produtos %}
+                        <option value="{{ p.ipc }}">{{ p.ipc }} — {{ p.descricao }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-1">
+                    <input type="number" step="any" class="form-control qtd" name="quantidade[]" placeholder="Qtd">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" step="any" class="form-control peso" name="peso[]" placeholder="Peso">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" step="any" class="form-control valor-unit" name="valor_unitario[]" placeholder="Vlr unit.">
+                </div>
+                <div class="col-md-2">
+                    <input type="number" step="any" class="form-control valor-total-item" name="valor_total[]" placeholder="Vlr total" readonly>
+                </div>
+                <div class="col-md-1">
+                    <button type="button" class="btn btn-outline-danger btn-sm remover-item w-100">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="row g-2 mt-1 mb-3 align-items-center">
+        <div class="col-auto">
+            <button type="button" id="add-item" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-plus-circle"></i> Adicionar Item
+            </button>
+        </div>
+        <div class="col-md-3">
+            <label for="valor_total" class="form-label mb-0 small">Valor Total do Processo</label>
+            <input type="number" step="any" class="form-control form-control-sm" id="valor_total"
+                   name="valor_total" placeholder="Calculado automaticamente"
+                   value="{{ processo.valor_total if processo else '' }}">
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-save"></i> {{ 'Atualizar' if processo else 'Criar Processo' }}
+        </button>
+        <a href="{{ url_for('ver_processo', processo_id=processo.id) if processo else url_for('index') }}"
+           class="btn btn-secondary">Cancelar</a>
+    </div>
+</form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const container = document.getElementById('itens-container');
+
+    function calcularItem(row) {
+        const qtd = parseFloat(row.querySelector('.qtd').value) || 0;
+        const unit = parseFloat(row.querySelector('.valor-unit').value) || 0;
+        row.querySelector('.valor-total-item').value = (qtd * unit).toFixed(2);
+    }
+
+    function novaLinha() {
+        const modelo = container.querySelector('.item-row');
+        const clone = modelo.cloneNode(true);
+        clone.querySelectorAll('input').forEach(i => i.value = '');
+        clone.querySelector('.ipc-select').selectedIndex = 0;
+        container.appendChild(clone);
+    }
+
+    container.addEventListener('input', function (e) {
+        if (e.target.classList.contains('qtd') || e.target.classList.contains('valor-unit')) {
+            calcularItem(e.target.closest('.item-row'));
+        }
+    });
+
+    container.addEventListener('click', function (e) {
+        if (e.target.closest('.remover-item')) {
+            const rows = container.querySelectorAll('.item-row');
+            if (rows.length > 1) {
+                e.target.closest('.item-row').remove();
+            } else {
+                alert('O processo precisa ter pelo menos um item.');
+            }
+        }
+    });
+
+    document.getElementById('add-item').addEventListener('click', novaLinha);
+
+    container.querySelectorAll('.item-row').forEach(calcularItem);
+});
+</script>
+{% endblock %}

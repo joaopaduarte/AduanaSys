@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h2><i class="bi bi-building"></i> Exportadores</h2>
+<a href="{{ url_for('novo_exportador') }}" class="btn btn-primary mb-3"><i class="bi bi-plus-circle"></i> Novo Exportador</a>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Nome</th>
+            <th>CNPJ</th>
+            <th>Contato</th>
+            <th>Telefone</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for e in exportadores %}
+        <tr>
+            <td>{{ e.nome }}</td>
+            <td>{{ e.cnpj or '' }}</td>
+            <td>{{ e.contato or '' }}</td>
+            <td>{{ e.telefone or '' }}</td>
+            <td class="table-actions">
+                <a href="{{ url_for('editar_exportador', id=e.id) }}" class="btn btn-sm btn-warning"><i class="bi bi-pencil"></i></a>
+                <form action="{{ url_for('deletar_exportador', id=e.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Remover?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center">Nenhum exportador cadastrado.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

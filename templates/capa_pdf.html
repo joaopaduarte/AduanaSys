@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{{ processo.numero }} Capa</title>
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 15mm 12mm 12mm 12mm;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 8.5pt;
+            color: #1a1a1a;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* ── CABEÇALHO ── */
+        .header {
+            display: table;
+            width: 100%;
+            border-bottom: 3px solid #1a3a5c;
+            padding-bottom: 6px;
+            margin-bottom: 10px;
+        }
+        .header-logo {
+            display: table-cell;
+            width: 80px;
+            vertical-align: middle;
+        }
+        .header-logo img {
+            max-height: 55px;
+            max-width: 75px;
+        }
+        .header-title {
+            display: table-cell;
+            vertical-align: middle;
+            text-align: center;
+        }
+        .header-title h1 {
+            font-size: 14pt;
+            color: #1a3a5c;
+            margin: 0 0 2px 0;
+            letter-spacing: 1px;
+        }
+        .header-title h2 {
+            font-size: 10pt;
+            color: #555;
+            margin: 0;
+            font-weight: normal;
+        }
+        .header-num {
+            display: table-cell;
+            width: 130px;
+            vertical-align: middle;
+            text-align: right;
+        }
+        .header-num .num-box {
+            border: 2px solid #1a3a5c;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 11pt;
+            font-weight: bold;
+            color: #1a3a5c;
+        }
+
+        /* ── DADOS GERAIS (duas colunas) ── */
+        .dados-grid {
+            display: table;
+            width: 100%;
+            margin-bottom: 10px;
+            border-collapse: collapse;
+        }
+        .dados-col {
+            display: table-cell;
+            width: 50%;
+            vertical-align: top;
+            padding-right: 8px;
+        }
+        .dados-col:last-child {
+            padding-right: 0;
+            padding-left: 8px;
+        }
+        .campo {
+            display: table;
+            width: 100%;
+            margin-bottom: 3px;
+        }
+        .campo .rotulo {
+            display: table-cell;
+            width: 38%;
+            font-weight: bold;
+            color: #1a3a5c;
+            vertical-align: top;
+            white-space: nowrap;
+        }
+        .campo .valor {
+            display: table-cell;
+            width: 62%;
+            vertical-align: top;
+            word-break: break-word;
+        }
+
+        /* ── SEÇÕES ── */
+        .secao {
+            margin-top: 8px;
+        }
+        .secao-titulo {
+            background-color: #1a3a5c;
+            color: #fff;
+            font-size: 8pt;
+            font-weight: bold;
+            padding: 3px 7px;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        /* ── TABELAS ── */
+        table.dados-tabela {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+        table.dados-tabela th {
+            background-color: #d0dce8;
+            color: #1a3a5c;
+            font-size: 7.5pt;
+            font-weight: bold;
+            padding: 3px 4px;
+            border: 1px solid #aabccc;
+            text-align: left;
+            word-break: break-word;
+        }
+        table.dados-tabela td {
+            font-size: 7.5pt;
+            padding: 3px 4px;
+            border: 1px solid #c8d4de;
+            vertical-align: top;
+            word-break: break-word;
+            overflow: hidden;
+        }
+        table.dados-tabela tr:nth-child(even) td {
+            background-color: #f4f7fa;
+        }
+
+        /* Larguras das colunas de itens */
+        .col-ipc       { width: 9%; }
+        .col-ncm       { width: 9%; }
+        .col-desc      { width: 32%; }
+        .col-qtd       { width: 8%; text-align: right; }
+        .col-peso      { width: 9%; text-align: right; }
+        .col-unit      { width: 11%; text-align: right; }
+        .col-total     { width: 11%; text-align: right; font-weight: bold; }
+
+        /* Larguras das colunas de documentos */
+        .col-tipo      { width: 14%; }
+        .col-numero    { width: 18%; }
+        .col-emissor   { width: 20%; }
+        .col-data      { width: 12%; }
+        .col-obs       { width: 36%; }
+
+        /* ── RODAPÉ ── */
+        .footer {
+            margin-top: 10px;
+            border-top: 1px solid #aabccc;
+            padding-top: 5px;
+            font-size: 7pt;
+            color: #888;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- CABEÇALHO -->
+    <div class="header">
+        <div class="header-logo">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo">
+        </div>
+        <div class="header-title">
+            <h1>CAPA DE DESEMBARAÇO ADUANEIRO</h1>
+            <h2>AduanaSys — Controle de Processos de Importação</h2>
+        </div>
+        <div class="header-num">
+            <div class="num-box">{{ processo.numero }}</div>
+        </div>
+    </div>
+
+    <!-- DADOS GERAIS -->
+    <div class="dados-grid">
+        <div class="dados-col">
+            <div class="campo"><span class="rotulo">Modalidade:</span><span class="valor">{{ processo.modalidade }} — {{ config.MODALIDADES.get(processo.modalidade, '') }}</span></div>
+            <div class="campo"><span class="rotulo">Exportador:</span><span class="valor">{{ processo.exportador_ref.nome if processo.exportador_ref else '—' }}</span></div>
+            <div class="campo"><span class="rotulo">Endereço:</span><span class="valor">{{ processo.exportador_ref.endereco if processo.exportador_ref else '—' }}</span></div>
+            <div class="campo"><span class="rotulo">Data Abertura:</span><span class="valor">{{ processo.data_abertura.strftime('%d/%m/%Y %H:%M') }}</span></div>
+            <div class="campo"><span class="rotulo">ETA Carga:</span><span class="valor">{{ processo.eta_carga.strftime('%d/%m/%Y') if processo.eta_carga else '—' }}</span></div>
+        </div>
+        <div class="dados-col">
+            <div class="campo"><span class="rotulo">Local Embarque:</span><span class="valor">{{ processo.local_embarque or '—' }}</span></div>
+            <div class="campo"><span class="rotulo">Local Chegada:</span><span class="valor">{{ processo.local_chegada or '—' }}</span></div>
+            <div class="campo"><span class="rotulo">Moeda:</span><span class="valor">{{ processo.moeda or '—' }}</span></div>
+            <div class="campo"><span class="rotulo">Valor Total:</span><span class="valor"><strong>{{ "%.2f"|format(processo.valor_total or 0) }} {{ processo.moeda or '' }}</strong></span></div>
+            <div class="campo"><span class="rotulo">Incoterm:</span><span class="valor">{{ processo.incoterm or '—' }}</span></div>
+            <div class="campo"><span class="rotulo">Cond. Pagamento:</span><span class="valor">{{ processo.condicao_pagamento or '—' }}</span></div>
+            <div class="campo"><span class="rotulo">Vencimento:</span><span class="valor">{{ processo.vencimento.strftime('%d/%m/%Y') if processo.vencimento else '—' }}</span></div>
+        </div>
+    </div>
+
+    <!-- ITENS -->
+    <div class="secao">
+        <div class="secao-titulo">ITENS DO PROCESSO</div>
+        <table class="dados-tabela">
+            <thead>
+                <tr>
+                    <th class="col-ipc">IPC</th>
+                    <th class="col-ncm">NCM</th>
+                    <th class="col-desc">Descrição</th>
+                    <th class="col-qtd">Qtd</th>
+                    <th class="col-peso">Peso</th>
+                    <th class="col-unit">Vlr Unit.</th>
+                    <th class="col-total">Vlr Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in processo.itens %}
+                <tr>
+                    <td class="col-ipc">{{ item.produto_ipc }}</td>
+                    <td class="col-ncm">{{ item.produto_ref.ncm if item.produto_ref else '—' }}</td>
+                    <td class="col-desc">{{ item.produto_ref.descricao if item.produto_ref else '—' }}</td>
+                    <td class="col-qtd">{{ item.quantidade }}</td>
+                    <td class="col-peso">{{ item.peso or '—' }}</td>
+                    <td class="col-unit">{{ "%.2f"|format(item.valor_unitario) if item.valor_unitario else '—' }}</td>
+                    <td class="col-total">{{ "%.2f"|format(item.valor_total) if item.valor_total else '—' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" style="text-align:center;color:#888;">Nenhum item cadastrado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- DOCUMENTOS -->
+    <div class="secao">
+        <div class="secao-titulo">DOCUMENTOS ANEXOS</div>
+        <table class="dados-tabela">
+            <thead>
+                <tr>
+                    <th class="col-tipo">Tipo</th>
+                    <th class="col-numero">Número</th>
+                    <th class="col-emissor">Emissor</th>
+                    <th class="col-data">Data</th>
+                    <th class="col-obs">Observação</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for doc in processo.documentos %}
+                <tr>
+                    <td class="col-tipo">{{ doc.tipo }}</td>
+                    <td class="col-numero">{{ doc.numero }}</td>
+                    <td class="col-emissor">{{ doc.emissor or '—' }}</td>
+                    <td class="col-data">{{ doc.data_doc.strftime('%d/%m/%Y') if doc.data_doc else '—' }}</td>
+                    <td class="col-obs">{{ doc.observacao or '—' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" style="text-align:center;color:#888;">Nenhum documento anexado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="footer">
+        Documento gerado automaticamente em {{ now.strftime('%d/%m/%Y %H:%M') }} &nbsp;|&nbsp; AduanaSys
+    </div>
+
+</body>
+</html>

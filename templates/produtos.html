@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h2><i class="bi bi-box"></i> Produtos</h2>
+<a href="{{ url_for('novo_produto') }}" class="btn btn-primary mb-3"><i class="bi bi-plus-circle"></i> Novo Produto</a>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>IPC</th>
+            <th>NCM</th>
+            <th>Descrição</th>
+            <th>Unidade</th>
+            <th>Peso Padrão</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in produtos %}
+        <tr>
+            <td><strong>{{ p.ipc }}</strong></td>
+            <td>{{ p.ncm }}</td>
+            <td>{{ p.descricao }}</td>
+            <td>{{ p.unidade_medida or '' }}</td>
+            <td>{{ p.peso_padrao or '' }}</td>
+            <td class="table-actions">
+                <a href="{{ url_for('editar_produto', ipc=p.ipc) }}" class="btn btn-sm btn-warning"><i class="bi bi-pencil"></i></a>
+                <form action="{{ url_for('deletar_produto', ipc=p.ipc) }}" method="POST" class="d-inline" onsubmit="return confirm('Remover?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i></button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center">Nenhum produto cadastrado.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
